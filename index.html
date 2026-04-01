@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wort-Garten - Wörter lösen, Pflanzen züchten!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 40%, #8BC34A 40%, #4CAF50 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2E7D32;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #558B2F;
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.85);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat span { color: #2E7D32; }
+
+        /* Garden area */
+        .garden {
+            background: linear-gradient(180deg, #E8F5E9 0%, #A5D6A7 100%);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 220px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            border: 3px solid #81C784;
+            box-shadow: inset 0 -10px 20px rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .garden-label {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            font-size: 0.85em;
+            color: #66BB6A;
+            font-weight: bold;
+        }
+
+        .plant-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: plantGrow 0.6s ease-out;
+        }
+
+        @keyframes plantGrow {
+            from { transform: scale(0) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .plant-emoji {
+            font-size: 2.5em;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.15));
+            transition: transform 0.3s;
+        }
+
+        .plant-emoji:hover {
+            transform: scale(1.2);
+        }
+
+        .plant-word {
+            font-size: 0.65em;
+            color: #555;
+            margin-top: 2px;
+            background: rgba(255,255,255,0.7);
+            padding: 1px 6px;
+            border-radius: 8px;
+        }
+
+        /* Word puzzle area */
+        .puzzle-area {
+            background: rgba(255,255,255,0.92);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .category-hint {
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .hint-text {
+            font-size: 1.05em;
+            color: #555;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .word-display {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .letter-box {
+            width: 48px;
+            height: 55px;
+            border: 3px solid #C8E6C9;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #2E7D32;
+            background: #F1F8E9;
+            transition: all 0.3s;
+        }
+
+        .letter-box.revealed {
+            background: #C8E6C9;
+            border-color: #66BB6A;
+            animation: revealPop 0.3s ease-out;
+        }
+
+        @keyframes revealPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .letter-box.wrong {
+            animation: shake 0.4s;
+            border-color: #EF9A9A;
+            background: #FFEBEE;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .input-area {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-area input {
+            width: 220px;
+            padding: 12px 18px;
+            font-size: 1.2em;
+            border: 3px solid #C8E6C9;
+            border-radius: 12px;
+            outline: none;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #66BB6A;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            font-size: 1em;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #66BB6A, #43A047);
+            color: white;
+            box-shadow: 0 3px 10px rgba(76,175,80,0.3);
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #FFB74D, #FF9800);
+            color: white;
+            box-shadow: 0 3px 10px rgba(255,152,0,0.3);
+        }
+
+        .btn-skip {
+            background: linear-gradient(135deg, #90A4AE, #78909C);
+            color: white;
+            box-shadow: 0 3px 10px rgba(120,144,156,0.3);
+        }
+
+        .buttons-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tries-left {
+            margin-top: 12px;
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .tries-left .hearts {
+            color: #E53935;
+            font-size: 1.1em;
+        }
+
+        /* Messages */
+        .message {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.success {
+            background: #E8F5E9;
+            color: #2E7D32;
+        }
+
+        .message.error {
+            background: #FFEBEE;
+            color: #C62828;
+        }
+
+        .message.info {
+            background: #FFF3E0;
+            color: #E65100;
+        }
+
+        /* Growth animation overlay */
+        .growth-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .growth-overlay.active { display: flex; }
+
+        .growth-popup {
+            background: white;
+            border-radius: 25px;
+            padding: 40px;
+            text-align: center;
+            animation: popIn 0.5s ease-out;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .growth-popup .big-plant {
+            font-size: 5em;
+            animation: bounce 0.6s ease-out 0.3s both;
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(0); }
+            60% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .growth-popup h2 {
+            color: #2E7D32;
+            margin: 10px 0;
+        }
+
+        .growth-popup p { color: #666; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5em; }
+            .letter-box { width: 38px; height: 45px; font-size: 1.3em; }
+            .plant-emoji { font-size: 2em; }
+            .garden { min-height: 160px; padding: 15px; }
+            .puzzle-area { padding: 15px; }
+        }
+
+        /* Sun */
+        .sun {
+            position: fixed;
+            top: 15px;
+            right: 30px;
+            font-size: 3em;
+            animation: sunPulse 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes sunPulse {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.1); filter: brightness(1.1); }
+        }
+
+        /* Clouds */
+        .cloud {
+            position: fixed;
+            font-size: 2em;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: drift linear infinite;
+        }
+
+        .cloud:nth-child(1) { top: 20px; animation-duration: 25s; }
+        .cloud:nth-child(2) { top: 60px; animation-duration: 35s; animation-delay: -10s; }
+
+        @keyframes drift {
+            from { left: -100px; }
+            to { left: calc(100vw + 100px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="cloud">☁️</div>
+<div class="cloud">⛅</div>
+<div class="sun">☀️</div>
+
+<div class="game-container">
+    <h1>🌱 Wort-Garten 🌱</h1>
+    <p class="subtitle">Löse Wörter und lass deinen Garten wachsen!</p>
+
+    <div class="stats-bar">
+        <div class="stat">Gelöst: <span id="solved-count">0</span></div>
+        <div class="stat">Punkte: <span id="score">0</span></div>
+        <div class="stat">Serie: <span id="streak">0</span> 🔥</div>
+    </div>
+
+    <div class="garden" id="garden">
+        <span class="garden-label">🏡 Dein Garten</span>
+        <p style="color:#999; margin:auto; font-style:italic;">Löse dein erstes Wort, um eine Pflanze zu bekommen!</p>
+    </div>
+
+    <div class="puzzle-area">
+        <div class="category-hint" id="category"></div>
+        <div class="hint-text" id="hint"></div>
+
+        <div class="word-display" id="word-display"></div>
+
+        <div class="input-area">
+            <input type="text" id="guess-input" placeholder="Buchstabe oder Wort..." maxlength="30" autocomplete="off" />
+            <button class="btn btn-primary" id="guess-btn" onclick="makeGuess()">Raten!</button>
+        </div>
+
+        <div class="buttons-row">
+            <button class="btn btn-hint" onclick="revealHintLetter()">💡 Tipp</button>
+            <button class="btn btn-skip" onclick="skipWord()">⏭️ Überspringen</button>
+        </div>
+
+        <div class="tries-left" id="tries-info"></div>
+        <div id="message-area"></div>
+    </div>
+</div>
+
+<!-- Growth popup -->
+<div class="growth-overlay" id="growth-overlay" onclick="closeGrowth()">
+    <div class="growth-popup">
+        <div class="big-plant" id="popup-plant"></div>
+        <h2 id="popup-title"></h2>
+        <p id="popup-text"></p>
+    </div>
+</div>
+
+<script>
+// Word database with categories and hints
+const wordDatabase = [
+    // Natur
+    { word: "SONNENBLUME", hint: "Große gelbe Blume, die sich zur Sonne dreht", category: "🌿 Natur" },
+    { word: "SCHMETTERLING", hint: "Buntes Insekt mit großen Flügeln", category: "🦋 Tiere" },
+    { word: "REGENBOGEN", hint: "Farbiges Himmelsphänomen nach dem Regen", category: "🌈 Natur" },
+    { word: "WASSERFALL", hint: "Wasser, das von einer Klippe hinunterstürzt", category: "🌿 Natur" },
+    { word: "ERDBEERE", hint: "Rote, süße Frucht aus dem Garten", category: "🍓 Essen" },
+    { word: "DELPHIN", hint: "Kluges Meerestier, das gerne springt", category: "🐬 Tiere" },
+    { word: "SCHOKOLADE", hint: "Süße braune Leckerei aus Kakao", category: "🍫 Essen" },
+    { word: "ABENTEUER", hint: "Spannendes Erlebnis voller Überraschungen", category: "📖 Begriffe" },
+    { word: "GLUEHWUERMCHEN", hint: "Kleines Insekt, das nachts leuchtet", category: "🌿 Natur" },
+    { word: "LÖWENZAHN", hint: "Gelbe Wiesenblume, die man wegpusten kann", category: "🌿 Natur" },
+    { word: "KIRSCHE", hint: "Kleine rote Steinfrucht vom Baum", category: "🍒 Essen" },
+    { word: "WOLKE", hint: "Weiße Gebilde am Himmel", category: "☁️ Natur" },
+    { word: "MARIENKÄFER", hint: "Roter Käfer mit schwarzen Punkten", category: "🐞 Tiere" },
+    { word: "MONDLICHT", hint: "Helles Leuchten in der Nacht vom Himmel", category: "🌙 Natur" },
+    { word: "GARTEN", hint: "Dort wachsen Blumen und Gemüse", category: "🌿 Natur" },
+    { word: "FEUERWERK", hint: "Bunte Lichter am Himmel zu Silvester", category: "🎆 Begriffe" },
+    { word: "LIBELLE", hint: "Schnelles Insekt mit durchsichtigen Flügeln am Wasser", category: "🌿 Natur" },
+    { word: "APFELBAUM", hint: "Obstbaum mit runden Früchten", category: "🍎 Natur" },
+    { word: "SCHNEEFLOCKE", hint: "Eisige Kristalle, die vom Himmel fallen", category: "❄️ Natur" },
+    { word: "KOLIBRI", hint: "Winziger Vogel, der in der Luft schweben kann", category: "🐦 Tiere" },
+    { word: "PUSTEBLUME", hint: "Andere Form des Löwenzahns zum Wegpusten", category: "🌿 Natur" },
+    { word: "KROKODIL", hint: "Große Echse im Wasser mit vielen Zähnen", category: "🐊 Tiere" },
+    { word: "HONIGBIENE", hint: "Fleißiges Insekt, das Süßes produziert", category: "🐝 Tiere" },
+    { word: "GEBIRGE", hint: "Große Erhebungen in der Landschaft", category: "⛰️ Natur" },
+    { word: "PAPAGEI", hint: "Bunter Vogel, der sprechen kann", category: "🦜 Tiere" },
+    { word: "GALAXIE", hint: "Riesige Ansammlung von Sternen im Weltall", category: "🌌 Wissenschaft" },
+    { word: "PINGUIN", hint: "Schwarz-weißer Vogel, der nicht fliegen kann", category: "🐧 Tiere" },
+    { word: "VULKAN", hint: "Berg, der Lava spuckt", category: "🌋 Natur" },
+    { word: "EINHORN", hint: "Fabelwesen: Pferd mit Horn auf der Stirn", category: "🦄 Fantasy" },
+    { word: "OZEAN", hint: "Riesige Wasserfläche der Erde", category: "🌊 Natur" },
+    { word: "KRISTALL", hint: "Durchsichtiger, glänzender Stein", category: "💎 Natur" },
+    { word: "DSCHUNGEL", hint: "Dichter tropischer Wald", category: "🌴 Natur" },
+    { word: "WINDMUEHLE", hint: "Gebäude mit drehenden Flügeln", category: "🏗️ Begriffe" },
+    { word: "CHAMÄLEON", hint: "Echse, die ihre Farbe ändern kann", category: "🦎 Tiere" },
+    { word: "SOMMERREGEN", hint: "Warmer Niederschlag in der heißen Jahreszeit", category: "☔ Natur" },
+];
+
+// Plant growth stages based on total solved words
+const plantRewards = [
+    { emoji: "🌱", name: "Keimling" },
+    { emoji: "🌿", name: "Sprössling" },
+    { emoji: "☘️", name: "Klee" },
+    { emoji: "🌷", name: "Tulpe" },
+    { emoji: "🌻", name: "Sonnenblume" },
+    { emoji: "🌺", name: "Hibiskus" },
+    { emoji: "🌸", name: "Kirschblüte" },
+    { emoji: "💐", name: "Blumenstrauß" },
+    { emoji: "🌹", name: "Rose" },
+    { emoji: "🌵", name: "Kaktus" },
+    { emoji: "🎋", name: "Bambus" },
+    { emoji: "🌴", name: "Palme" },
+    { emoji: "🌲", name: "Tanne" },
+    { emoji: "🌳", name: "Eiche" },
+    { emoji: "🍀", name: "Glücksklee" },
+    { emoji: "🪻", name: "Lavendel" },
+    { emoji: "🪷", name: "Lotus" },
+    { emoji: "🍄", name: "Pilz" },
+    { emoji: "🎄", name: "Weihnachtsbaum" },
+    { emoji: "🏵️", name: "Goldblume" },
+];
+
+// Game state
+let currentWord = null;
+let revealedLetters = [];
+let triesLeft = 6;
+let solvedCount = 0;
+let score = 0;
+let streak = 0;
+let usedWords = [];
+let garden = [];
+let hintsUsed = 0;
+
+function init() {
+    loadState();
+    nextWord();
+    renderGarden();
+    updateStats();
+}
+
+function saveState() {
+    const state = { solvedCount, score, streak, usedWords, garden };
+    localStorage.setItem('wortGartenState', JSON.stringify(state));
+}
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem('wortGartenState');
+        if (saved) {
+            const state = JSON.parse(saved);
+            solvedCount = state.solvedCount || 0;
+            score = state.score || 0;
+            streak = state.streak || 0;
+            usedWords = state.usedWords || [];
+            garden = state.garden || [];
+        }
+    } catch (e) { /* start fresh */ }
+}
+
+function pickWord() {
+    const available = wordDatabase.filter(w => !usedWords.includes(w.word));
+    if (available.length === 0) {
+        usedWords = [];
+        return wordDatabase[Math.floor(Math.random() * wordDatabase.length)];
+    }
+    return available[Math.floor(Math.random() * available.length)];
+}
+
+function nextWord() {
+    const wordObj = pickWord();
+    currentWord = wordObj.word.toUpperCase();
+    revealedLetters = new Array(currentWord.length).fill(false);
+    triesLeft = 6;
+    hintsUsed = 0;
+
+    document.getElementById('category').textContent = wordObj.category;
+    document.getElementById('hint').textContent = '💬 ' + wordObj.hint;
+    document.getElementById('message-area').innerHTML = '';
+    document.getElementById('guess-input').value = '';
+    document.getElementById('guess-input').focus();
+
+    renderWord();
+    updateTries();
+}
+
+function renderWord() {
+    const display = document.getElementById('word-display');
+    display.innerHTML = '';
+    for (let i = 0; i < currentWord.length; i++) {
+        const box = document.createElement('div');
+        box.className = 'letter-box' + (revealedLetters[i] ? ' revealed' : '');
+        box.textContent = revealedLetters[i] ? currentWord[i] : '';
+        display.appendChild(box);
+    }
+}
+
+function updateTries() {
+    const hearts = '❤️'.repeat(triesLeft) + '🖤'.repeat(6 - triesLeft);
+    document.getElementById('tries-info').innerHTML =
+        `Versuche: <span class="hearts">${hearts}</span>`;
+}
+
+function updateStats() {
+    document.getElementById('solved-count').textContent = solvedCount;
+    document.getElementById('score').textContent = score;
+    document.getElementById('streak').textContent = streak;
+}
+
+function showMessage(text, type) {
+    const area = document.getElementById('message-area');
+    area.innerHTML = `<div class="message ${type}">${text}</div>`;
+    setTimeout(() => { area.innerHTML = ''; }, 3000);
+}
+
+function makeGuess() {
+    const input = document.getElementById('guess-input');
+    const guess = input.value.toUpperCase().trim();
+    input.value = '';
+
+    if (!guess) return;
+
+    // Full word guess
+    if (guess.length > 1) {
+        if (guess === currentWord) {
+            revealAll();
+            wordSolved();
+        } else {
+            triesLeft--;
+            updateTries();
+            shakeBoxes();
+            showMessage(`"${guess}" ist leider falsch!`, 'error');
+            if (triesLeft <= 0) wordFailed();
+        }
+        return;
+    }
+
+    // Single letter guess
+    const letter = guess[0];
+    let found = false;
+    for (let i = 0; i < currentWord.length; i++) {
+        if (currentWord[i] === letter && !revealedLetters[i]) {
+            revealedLetters[i] = true;
+            found = true;
+        }
+    }
+
+    if (found) {
+        renderWord();
+        showMessage(`"${letter}" ist richtig! 🎉`, 'success');
+        // Check if fully revealed
+        if (revealedLetters.every(r => r)) {
+            wordSolved();
+        }
+    } else {
+        triesLeft--;
+        updateTries();
+        shakeBoxes();
+        showMessage(`"${letter}" ist nicht im Wort! ❌`, 'error');
+        if (triesLeft <= 0) wordFailed();
+    }
+
+    input.focus();
+}
+
+function shakeBoxes() {
+    document.querySelectorAll('.letter-box:not(.revealed)').forEach(box => {
+        box.classList.add('wrong');
+        setTimeout(() => box.classList.remove('wrong'), 400);
+    });
+}
+
+function revealAll() {
+    revealedLetters = revealedLetters.map(() => true);
+    renderWord();
+}
+
+function wordSolved() {
+    const bonus = triesLeft * 10;
+    const hintPenalty = hintsUsed * 5;
+    const wordPoints = 50 + bonus - hintPenalty;
+    score += Math.max(wordPoints, 10);
+    solvedCount++;
+    streak++;
+    usedWords.push(currentWord);
+
+    // Pick a plant reward
+    const plantIndex = (solvedCount - 1) % plantRewards.length;
+    const plant = plantRewards[plantIndex];
+
+    garden.push({
+        emoji: plant.emoji,
+        name: plant.name,
+        word: currentWord.toLowerCase()
+    });
+
+    updateStats();
+    renderGarden();
+    saveState();
+
+    // Show growth popup
+    showGrowthPopup(plant, wordPoints);
+}
+
+function showGrowthPopup(plant, points) {
+    document.getElementById('popup-plant').textContent = plant.emoji;
+    document.getElementById('popup-title').textContent = `${plant.name} wächst!`;
+    document.getElementById('popup-text').textContent =
+        `+${points} Punkte | Serie: ${streak} 🔥`;
+    document.getElementById('growth-overlay').classList.add('active');
+
+    setTimeout(() => {
+        closeGrowth();
+        nextWord();
+    }, 2200);
+}
+
+function closeGrowth() {
+    document.getElementById('growth-overlay').classList.remove('active');
+}
+
+function wordFailed() {
+    revealAll();
+    streak = 0;
+    updateStats();
+    saveState();
+    showMessage(`Das Wort war: "${currentWord}" — Nächstes Wort kommt...`, 'info');
+    setTimeout(() => nextWord(), 2500);
+}
+
+function revealHintLetter() {
+    const unrevealed = [];
+    for (let i = 0; i < currentWord.length; i++) {
+        if (!revealedLetters[i]) unrevealed.push(i);
+    }
+    if (unrevealed.length === 0) return;
+
+    const idx = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+    revealedLetters[idx] = true;
+    hintsUsed++;
+    renderWord();
+
+    if (revealedLetters.every(r => r)) {
+        wordSolved();
+    }
+}
+
+function skipWord() {
+    streak = 0;
+    updateStats();
+    saveState();
+    showMessage('Übersprungen! Nächstes Wort...', 'info');
+    setTimeout(() => nextWord(), 800);
+}
+
+function renderGarden() {
+    const gardenEl = document.getElementById('garden');
+
+    if (garden.length === 0) {
+        gardenEl.innerHTML = '<span class="garden-label">🏡 Dein Garten</span>' +
+            '<p style="color:#999; margin:auto; font-style:italic;">Löse dein erstes Wort, um eine Pflanze zu bekommen!</p>';
+        return;
+    }
+
+    gardenEl.innerHTML = '<span class="garden-label">🏡 Dein Garten</span>';
+    garden.forEach((p, i) => {
+        const slot = document.createElement('div');
+        slot.className = 'plant-slot';
+        slot.innerHTML = `
+            <div class="plant-emoji" title="${p.name}: ${p.word}">${p.emoji}</div>
+            <div class="plant-word">${p.word}</div>
+        `;
+        gardenEl.appendChild(slot);
+    });
+}
+
+// Enter key to guess
+document.getElementById('guess-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') makeGuess();
+});
+
+// Start game
+init();
+</script>
+
+</body>
+</html>
